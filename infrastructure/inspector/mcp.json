@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "hello-server": {
+    "expense-tracker": {
       "type": "streamable-http",
-      "url": "http://hello-server:8000/mcp"
+      "url": "http://expense-tracker-server:8000/mcp"
     }
   }
 }

@@ -1,7 +1,7 @@
 [project]
-name = "mcp-learning-hello-world"
+name = "mcp-learning-__SERVER_NAME__"
 version = "0.1.0"
-description = "A minimal FastMCP server for learning."
+description = "An MCP server learning project."
 requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=2.12,<3",

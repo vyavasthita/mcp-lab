@@ -14,4 +14,4 @@ RUN uv sync --frozen --no-dev
 
 USER 10001:10001
 
-CMD ["python", "-m", "hello_world.server", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "__PACKAGE_NAME__.server", "--transport", "http", "--host", "0.0.0.0", "--port", "8000"]

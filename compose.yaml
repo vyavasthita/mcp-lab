@@ -1,7 +1,10 @@
 services:
-  hello-server:
+  # BEGIN MCP SERVER SERVICES
+
+  # BEGIN MCP SERVER SERVICE: expense-tracker-server
+  expense-tracker-server:
     build:
-      context: ./servers/hello-world
+      context: ./servers/expense-tracker
     expose:
       - "8000"
     healthcheck:
@@ -14,7 +17,8 @@ services:
       timeout: 2s
       retries: 10
       start_period: 5s
-
+  # END MCP SERVER SERVICE: expense-tracker-server
+  # END MCP SERVER SERVICES
   inspector:
     image: ghcr.io/modelcontextprotocol/inspector:latest
     command:
@@ -24,6 +28,11 @@ services:
       - "127.0.0.1:${INSPECTOR_PORT:-6274}:6274"
     volumes:
       - ./infrastructure/inspector/mcp.json:/config/mcp.json:ro
+    # BEGIN MCP SERVER DEPENDENCIES
     depends_on:
-      hello-server:
+
+      # BEGIN MCP SERVER DEPENDENCY: expense-tracker-server
+      expense-tracker-server:
         condition: service_healthy
+      # END MCP SERVER DEPENDENCY: expense-tracker-server
+    # END MCP SERVER DEPENDENCIES

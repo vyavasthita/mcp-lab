@@ -11,19 +11,21 @@ mcp-learning/
 ├── infrastructure/
 │   ├── docker/                # Local container workflow notes
 │   └── inspector/             # MCP Inspector workflow notes
+├── scripts/                   # Repository automation
 ├── servers/
-│   └── hello-world/
-│       ├── src/hello_world/
+│   └── expense-tracker/
+│       ├── src/expense_tracker/
 │       ├── tests/
 │       ├── Dockerfile
 │       ├── pyproject.toml
 │       └── uv.lock
+├── templates/server/          # Starter project used by the scaffold
 ├── .env.example
 ├── compose.yaml
 └── Makefile
 ```
 
-Each server and client is an independently managed project with its own `pyproject.toml` and `uv.lock`. This monorepo keeps examples easy to learn together while allowing their dependencies, runtimes, and eventual deployments to remain independent. Avoid creating placeholder services; add each when you start building it. There is no `shared/` package until there is actual code that needs to be shared.
+Each server and client is an independently managed project with its own `pyproject.toml` and `uv.lock`. This monorepo keeps examples easy to learn together while allowing their dependencies, runtimes, and eventual deployments to remain independent. Use the scaffold to add services and `make remove-server` to remove one. There is no `shared/` package until there is actual code that needs to be shared.
 
 ## Run the server and Inspector
 
@@ -34,35 +36,71 @@ cp .env.example .env
 make up
 ```
 
-Open [http://localhost:6274](http://localhost:6274). The `hello-server` endpoint is preconfigured in Inspector; select it, list the tools, and call `greet` with a name. Its configuration is in [infrastructure/inspector/mcp.json](infrastructure/inspector/mcp.json), mounted read-only by Compose. The Inspector port is published on loopback only. If `6274` is in use, set `INSPECTOR_PORT=6276` in `.env`, then open [http://localhost:6276](http://localhost:6276).
+Open [http://localhost:6274](http://localhost:6274). Select `expense-tracker` from the Inspector server list and connect. Server entries are loaded from [infrastructure/inspector/mcp.json](infrastructure/inspector/mcp.json), mounted read-only by Compose. The Inspector port is published on loopback only. If `6274` is in use, set `INSPECTOR_PORT=6276` in `.env`, then open [http://localhost:6276](http://localhost:6276).
 
 | Command | Purpose |
 | --- | --- |
 | `make help` | List targets |
 | `make up` | Build and start server and Inspector |
+| `make inspector-restart` | Restart Inspector to reload its server list |
 | `make down` | Stop and remove services |
 | `make logs` | Follow container logs |
 | `make ps` | Show service status |
-| `make test` | Run the server tool tests |
-| `make server` | Run the server on the host over stdio |
-| `make lock` | Update the server's lockfile |
+| `make test` | Run all server tests and scaffold tests |
+| `make test SERVER=expense-tracker` | Test a selected server and the scaffold |
+| `make server SERVER=expense-tracker` | Run a selected server on the host over stdio |
+| `make lock SERVER=expense-tracker` | Update a selected server's lockfile |
+| `make new-server NAME=weather` | Create and register a new server |
+| `make remove-server NAME=weather` | Delete a server and unregister it |
+
+## Scaffold a server
+
+Create a new server from the common template:
+
+```sh
+make new-server NAME=weather
+```
+
+Names must be lowercase kebab-case. The command creates `servers/weather/` with an independent `pyproject.toml`, generated `uv.lock`, FastMCP code, tests, Dockerfile, and README. It also registers `weather-server` in Compose and adds its Streamable HTTP endpoint to the Inspector's read-only config. It refuses to overwrite an existing server.
+
+Then test and start it:
+
+```sh
+make test SERVER=weather
+make up
+make inspector-restart
+```
+
+Select `weather-server` in Inspector and click Connect; you do not need to type its URL. Restarting Inspector reloads the read-only config. The scaffold runs `uv lock`, so `uv` must be installed. To update Compose and Inspector after future template changes, existing servers are not retroactively modified.
+
+## Remove a server
+
+Remove a server project and its Compose and Inspector registrations by name:
+
+```sh
+make remove-server NAME=weather
+make up
+make inspector-restart
+```
+
+The removal command deletes that server's project directory. `make up` removes its now-orphaned container while keeping other servers running; restarting Inspector reloads the updated server list. Local Docker images may remain cached.
 
 ## Claude Desktop (stdio)
 
-For the local Claude Desktop integration, sync the server project with `uv sync --project servers/hello-world` and add this entry to Claude Desktop's MCP configuration, replacing the example paths with the absolute path to this checkout:
+For the local Claude Desktop integration, sync a server project with `uv sync --project servers/expense-tracker` and add an entry like this to Claude Desktop's MCP configuration, replacing the example paths with the absolute path to this checkout:
 
 ```json
 {
   "mcpServers": {
-    "hello-world": {
+    "expense-tracker": {
       "command": "uv",
       "args": [
         "run",
         "--project",
-        "/absolute/path/to/mcp-learning/servers/hello-world",
+        "/absolute/path/to/mcp-learning/servers/expense-tracker",
         "python",
         "-m",
-        "hello_world.server"
+        "expense_tracker.server"
       ]
     }
   }

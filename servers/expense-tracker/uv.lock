@@ -746,7 +746,7 @@ wheels = [
 ]
 
 [[package]]
-name = "mcp-learning-hello-world"
+name = "mcp-learning-expense-tracker"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
