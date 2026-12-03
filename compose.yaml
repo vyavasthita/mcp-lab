@@ -18,6 +18,23 @@ services:
       retries: 10
       start_period: 5s
   # END MCP SERVER SERVICE: expense-tracker-server
+  # BEGIN MCP SERVER SERVICE: calculator-server
+  calculator-server:
+    build:
+      context: ./servers/calculator
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=1).close()"
+      interval: 5s
+      timeout: 2s
+      retries: 10
+      start_period: 5s
+  # END MCP SERVER SERVICE: calculator-server
   # END MCP SERVER SERVICES
   inspector:
     image: ghcr.io/modelcontextprotocol/inspector:latest
@@ -35,4 +52,8 @@ services:
       expense-tracker-server:
         condition: service_healthy
       # END MCP SERVER DEPENDENCY: expense-tracker-server
+      # BEGIN MCP SERVER DEPENDENCY: calculator-server
+      calculator-server:
+        condition: service_healthy
+      # END MCP SERVER DEPENDENCY: calculator-server
     # END MCP SERVER DEPENDENCIES

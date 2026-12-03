@@ -3,6 +3,10 @@
     "expense-tracker": {
       "type": "streamable-http",
       "url": "http://expense-tracker-server:8000/mcp"
+    },
+    "calculator": {
+      "type": "streamable-http",
+      "url": "http://calculator-server:8000/mcp"
     }
   }
 }
