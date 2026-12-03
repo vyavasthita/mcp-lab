@@ -12,7 +12,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ ./src/
 RUN uv sync --frozen --no-dev
 
-RUN mkdir -p /app/data && chown 10001:10001 /app/data
+RUN mkdir -p /app/data /app/config \
+    && chown 10001:10001 /app/data /app/config
 
 USER 10001:10001
 
