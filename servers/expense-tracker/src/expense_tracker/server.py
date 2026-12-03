@@ -5,11 +5,16 @@ from fastmcp import FastMCP
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
 DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "expenses.db"
-CATEGORIES_PATH = DATA_DIR / "categories.json"
+CONFIG_DIR = BASE_DIR / "config"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+DB_PATH = DATA_DIR / "expenses.db"
+CATEGORIES_PATH = CONFIG_DIR / "categories.json"
+
 
 mcp = FastMCP("Expense Tracker")
 
