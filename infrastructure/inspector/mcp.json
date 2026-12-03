@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hello-server": {
+      "type": "streamable-http",
+      "url": "http://hello-server:8000/mcp"
+    }
+  }
+}

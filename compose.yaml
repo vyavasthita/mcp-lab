@@ -1,0 +1,29 @@
+services:
+  hello-server:
+    build:
+      context: ./servers/hello-world
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=1).close()"
+      interval: 5s
+      timeout: 2s
+      retries: 10
+      start_period: 5s
+
+  inspector:
+    image: ghcr.io/modelcontextprotocol/inspector:latest
+    command:
+      - --config
+      - /config/mcp.json
+    ports:
+      - "127.0.0.1:${INSPECTOR_PORT:-6274}:6274"
+    volumes:
+      - ./infrastructure/inspector/mcp.json:/config/mcp.json:ro
+    depends_on:
+      hello-server:
+        condition: service_healthy
