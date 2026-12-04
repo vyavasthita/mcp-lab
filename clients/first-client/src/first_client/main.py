@@ -1,3 +1,4 @@
+import json
 import os
 import asyncio
 import streamlit as st
@@ -49,23 +50,19 @@ async def main():
         print(f"LLM Response: {response.content}")
         return
 
-    selected_tool = response.tool_calls[0]['name']
-    selected_tool_args = response.tool_calls[0]['args']
-    selected_tool_id = response.tool_calls[0]['id']
+    tool_messages = []
 
-    print(f"Tool To Be Used: {selected_tool}")
-    print(f"Tool Arguments: {selected_tool_args}")
+    for tool_message in response.tool_calls:
+        selected_tool = tool_message["name"]
+        selected_tool_args = tool_message.get("args") or {}
+        selected_tool_id = tool_message["id"]
 
-    tool_result = await named_tools[selected_tool].ainvoke(selected_tool_args)
-    print(f"Tool Result: {tool_result}")
+        # Call the tool and get the result
+        result = await named_tools[selected_tool].ainvoke(selected_tool_args)
+        tool_messages.append(ToolMessage(tool_call_id=selected_tool_id, content=json.dumps(result)))
 
     # We got result from mcp tool, now we need to give this result to LLM
-    tool_message = ToolMessage(
-        tool_call_id=selected_tool_id, 
-        content=tool_result
-    )
-
-    final_response = await llm_with_tools.ainvoke([prompt, response, tool_message])
+    final_response = await llm_with_tools.ainvoke([prompt, response, *tool_messages])
     print(f"Final Response: {final_response.content}")
 
 if __name__ == "__main__":
