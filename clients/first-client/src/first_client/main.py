@@ -17,6 +17,10 @@ SERVERS = {
             "run",
             "/home/dilip/Documents/personal/source_code/mcp-learning/servers/calculator/src/calculator/server.py"
        ]
+    },
+    "expense": {
+        "transport": "streamable_http",
+        "url": "https://dilip-remote-expense-tracker.fastmcp.app/mcp"
     }
 }
 
@@ -42,7 +46,7 @@ async def main():
     # Give llm the power of tools
     llm_with_tools = llm.bind_tools(tools)
 
-    prompt = "What is the product of 5 and 7 using calculator tool?"
+    prompt = "Add an expense of Rs 9000 Rupee for rent on 1 Dec 2026."
     response = await llm_with_tools.ainvoke(prompt)
 
     # If no tool call need, then exit from here (LLM can answer itself)
@@ -53,6 +57,7 @@ async def main():
     tool_messages = []
 
     for tool_message in response.tool_calls:
+        # Get the tool name and arguments from the tool call
         selected_tool = tool_message["name"]
         selected_tool_args = tool_message.get("args") or {}
         selected_tool_id = tool_message["id"]

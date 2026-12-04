@@ -50,6 +50,10 @@ init_db()
 
 
 @mcp.tool()
+async def namaste():
+    return "Namaste"
+
+@mcp.tool()
 async def add_expense(date, amount, category, subcategory="", note=""):  # Changed: added async
     '''Add a new expense entry to the database.'''
     try:
