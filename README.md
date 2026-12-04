@@ -6,7 +6,7 @@ A learning-first monorepo for independent [FastMCP](https://gofastmcp.com/) serv
 
 ```text
 mcp-learning/
-├── clients/                   # Independent client projects (add as needed)
+├── clients/                   # Independent client projects
 ├── docs/                      # Architecture, setup, transports, deployment
 ├── infrastructure/
 │   ├── docker/                # Local container workflow notes
@@ -19,13 +19,15 @@ mcp-learning/
 │       ├── Dockerfile
 │       ├── pyproject.toml
 │       └── uv.lock
-├── templates/server/          # Starter project used by the scaffold
+├── templates/
+│   ├── client/                # Starter project used by the client scaffold
+│   └── server/                # Starter project used by the server scaffold
 ├── .env.example
 ├── compose.yaml
 └── Makefile
 ```
 
-Each server and client is an independently managed project with its own `pyproject.toml` and `uv.lock`. This monorepo keeps examples easy to learn together while allowing their dependencies, runtimes, and eventual deployments to remain independent. Use the scaffold to add services and `make remove-server` to remove one. There is no `shared/` package until there is actual code that needs to be shared.
+Each server and client is an independently managed project with its own `pyproject.toml` and `uv.lock`. This monorepo keeps examples easy to learn together while allowing their dependencies, runtimes, and eventual deployments to remain independent. Use the scaffolds to add projects; use `make remove-server` or `make remove-client` to remove one. There is no `shared/` package until there is actual code that needs to be shared.
 
 ## Run the server and Inspector
 
@@ -46,12 +48,16 @@ Open [http://localhost:6274](http://localhost:6274). Select `expense-tracker` fr
 | `make down` | Stop and remove services |
 | `make logs` | Follow container logs |
 | `make ps` | Show service status |
-| `make test` | Run all server tests and scaffold tests |
+| `make test` | Run all server, client, and scaffold tests |
 | `make test SERVER=expense-tracker` | Test a selected server and the scaffold |
+| `make test CLIENT=python-client` | Test a selected client and the scaffold |
 | `make server SERVER=expense-tracker` | Run a selected server on the host over stdio |
+| `make client CLIENT=python-client SERVER=expense-tracker` | Run a client against a repo server over stdio |
+| `make new-client NAME=python-client` | Create an independent Python MCP client |
 | `make lock SERVER=expense-tracker` | Update a selected server's lockfile |
 | `make new-server NAME=weather` | Create and register a new server |
 | `make remove-server NAME=weather` | Delete a server and unregister it |
+| `make remove-client NAME=python-client` | Delete a client project |
 
 ## Scaffold a server
 
@@ -72,6 +78,40 @@ make inspector-restart
 ```
 
 Select `weather-server` in Inspector and click Connect; you do not need to type its URL. Restarting Inspector reloads the read-only config. The scaffold runs `uv lock`, so `uv` must be installed. To update Compose and Inspector after future template changes, existing servers are not retroactively modified.
+
+## Scaffold a client
+
+Create a Python MCP client from the shared template:
+
+```sh
+make new-client NAME=python-client
+make test CLIENT=python-client
+make client CLIENT=python-client SERVER=expense-tracker
+```
+
+The starter client launches the selected repo server over stdio, lists its
+tools, and can call a selected tool with `--call` and `--arguments`. For a
+reachable Streamable HTTP server, use
+`make client CLIENT=python-client SERVER_URL=<url>`. Clients are independent
+host-run projects and are not added to Compose or Inspector configuration.
+
+For example, invoke the Calculator's `add` tool after scaffolding:
+
+```sh
+uv run --project clients/python-client python -m python_client.main \
+  --server calculator --call add --arguments '{"a": 2, "b": 3}'
+```
+
+## Remove a client
+
+Remove a client project and its local environment:
+
+```sh
+make remove-client NAME=python-client
+```
+
+This removes only the selected directory under `clients/`. It does not affect
+server, Compose, or Inspector configuration.
 
 ## Remove a server
 

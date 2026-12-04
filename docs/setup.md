@@ -26,7 +26,7 @@ make ps
 make logs
 ```
 
-`make test` runs tests for all server projects plus the scaffold tests. Select one server with `make test SERVER=expense-tracker`. Stop and remove the containers and network with `make down`.
+`make test` runs tests for all server and client projects plus the scaffold tests. Select one project with `make test SERVER=expense-tracker` or `make test CLIENT=python-client`. Stop and remove the containers and network with `make down`.
 
 ## Add a server
 
@@ -50,6 +50,30 @@ make inspector-restart
 ```
 
 `make up` removes orphaned containers left by removed Compose services. Cached images are not automatically deleted.
+
+## Add a client
+
+Create and test an independent Python client:
+
+```sh
+make new-client NAME=python-client
+make test CLIENT=python-client
+make client CLIENT=python-client SERVER=expense-tracker
+```
+
+The default connection launches the selected repo server over stdio, so no
+host port needs to be published. To connect over Streamable HTTP, provide a
+host-reachable URL with `SERVER_URL`. Compose service names are only resolvable
+from inside the Compose network.
+
+Remove a client project and its local environment with:
+
+```sh
+make remove-client NAME=python-client
+```
+
+This only removes the selected directory under `clients/`; it does not change
+server, Compose, or Inspector configuration.
 
 ## Run directly on the host
 
