@@ -125,6 +125,10 @@ make inspector-restart
 
 The removal command deletes that server's project directory. `make up` removes its now-orphaned container while keeping other servers running; restarting Inspector reloads the updated server list. Local Docker images may remain cached.
 
+## Run Client Locally
+From root, run following command
+uv run --project clients/first-client python -m first_client.main
+
 ## Claude Desktop (stdio)
 
 For the local Claude Desktop integration, sync a server project with `uv sync --project servers/expense-tracker` and add an entry like this to Claude Desktop's MCP configuration, replacing the example paths with the absolute path to this checkout:

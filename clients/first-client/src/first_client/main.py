@@ -3,6 +3,7 @@ import asyncio
 import streamlit as st
 from langchain_mcp_adapters.client import MultiServerMCPClient # To connect to multiple servers at once, if needed.
 from langchain_groq import ChatGroq
+from langchain_core.messages import ToolMessage
 
 
 SERVERS = { 
@@ -22,6 +23,11 @@ SERVERS = {
 async def main():
     client = MultiServerMCPClient(SERVERS)
     tools = await client.get_tools()
+
+    named_tools = {}
+    for tool in tools:
+        named_tools[tool.name] = tool
+
     print("Available tools:")
     for tool in tools:
         print(f"- {tool.name}")
@@ -32,15 +38,35 @@ async def main():
         api_key=os.environ["GROQ_API_KEY"]
     )
 
+    # Give llm the power of tools
     llm_with_tools = llm.bind_tools(tools)
 
     prompt = "What is the product of 5 and 7 using calculator tool?"
     response = await llm_with_tools.ainvoke(prompt)
+
+    # If no tool call need, then exit from here (LLM can answer itself)
+    if not getattr(response, "tool_calls", None):
+        print(f"LLM Response: {response.content}")
+        return
+
     selected_tool = response.tool_calls[0]['name']
     selected_tool_args = response.tool_calls[0]['args']
+    selected_tool_id = response.tool_calls[0]['id']
 
     print(f"Tool To Be Used: {selected_tool}")
     print(f"Tool Arguments: {selected_tool_args}")
+
+    tool_result = await named_tools[selected_tool].ainvoke(selected_tool_args)
+    print(f"Tool Result: {tool_result}")
+
+    # We got result from mcp tool, now we need to give this result to LLM
+    tool_message = ToolMessage(
+        tool_call_id=selected_tool_id, 
+        content=tool_result
+    )
+
+    final_response = await llm_with_tools.ainvoke([prompt, response, tool_message])
+    print(f"Final Response: {final_response.content}")
 
 if __name__ == "__main__":
     asyncio.run(main())
