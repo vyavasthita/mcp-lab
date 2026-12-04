@@ -10,6 +10,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src/ ./src/
+COPY config/ ./config/
+
 RUN uv sync --frozen --no-dev
 
 RUN mkdir -p /app/data /app/config \

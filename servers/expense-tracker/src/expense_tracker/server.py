@@ -4,15 +4,16 @@ import sqlite3
 from fastmcp import FastMCP
 import os
 import aiosqlite  # Changed: sqlite3 → aiosqlite
-import tempfile
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-DATA_DIR = BASE_DIR / "data"
+# Writable runtime directory
+DATA_DIR = Path(os.getenv("DATA_DIR", "/tmp/expense-tracker/data"))
+
 CONFIG_DIR = BASE_DIR / "config"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
-CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = DATA_DIR / "expenses.db"
 CATEGORIES_PATH = CONFIG_DIR / "categories.json"
@@ -24,7 +25,6 @@ mcp = FastMCP("ExpenseTracker")
 def init_db():  # Keep as sync for initialization
     try:
         # Use synchronous sqlite3 just for initialization
-        import sqlite3
         with sqlite3.connect(DB_PATH) as c:
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("""
