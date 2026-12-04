@@ -1,92 +1,140 @@
-import argparse
+import os
 import asyncio
-import json
-import re
-from pathlib import Path
-
-from fastmcp import Client, FastMCP
-from fastmcp.client.transports import StdioTransport
-
-ROOT = Path(__file__).resolve().parents[4]
-SERVER_NAME_PATTERN = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z")
-ClientTransport = str | StdioTransport | FastMCP
+import streamlit as st
+from langchain_mcp_adapters.client import MultiServerMCPClient # To connect to multiple servers at once, if needed.
+from langchain_groq import ChatGroq
 
 
-async def interact(
-    transport: ClientTransport,
-    tool_name: str | None = None,
-    arguments: dict[str, object] | None = None,
-) -> tuple[list[str], list[str] | None]:
-    async with Client(transport) as client:
-        tools = await client.list_tools()
-        tool_names = [tool.name for tool in tools]
-        tool_result = None
-        if tool_name:
-            result = await client.call_tool(tool_name, arguments or {})
-            tool_result = [
-                content.text if hasattr(content, "text") else str(content)
-                for content in result.content
-            ]
-        return tool_names, tool_result
-
-
-def transport_for_server(server_name: str) -> StdioTransport:
-    if not SERVER_NAME_PATTERN.fullmatch(server_name):
-        raise ValueError("Server name must be lowercase kebab-case.")
-
-    server_dir = ROOT / "servers" / server_name
-    if not (server_dir / "pyproject.toml").is_file():
-        raise ValueError(f"No server project found at {server_dir}.")
-
-    return StdioTransport(
-        command="uv",
-        args=[
+SERVERS = { 
+    "math": {
+        "transport": "stdio",
+        "command": "/home/dilip/.local/bin/uv",
+        "args": [
             "run",
-            "--project",
-            str(server_dir),
-            "python",
-            "-m",
-            f"{server_name.replace('-', '_')}.server",
-        ],
-        cwd=str(ROOT),
+            "fastmcp",
+            "run",
+            "/home/dilip/Documents/personal/source_code/mcp-learning/servers/calculator/src/calculator/server.py"
+       ]
+    }
+}
+
+
+async def main():
+    client = MultiServerMCPClient(SERVERS)
+    tools = await client.get_tools()
+    print("Available tools:")
+    for tool in tools:
+        print(f"- {tool.name}")
+
+    llm = ChatGroq(
+        model="openai/gpt-oss-120b",
+        temperature=0,
+        api_key=os.environ["GROQ_API_KEY"]
     )
 
+    llm_with_tools = llm.bind_tools(tools)
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Connect to an MCP server and use its tools.")
-    connection = parser.add_mutually_exclusive_group(required=True)
-    connection.add_argument("--server", help="Repo server name; launched locally over stdio.")
-    connection.add_argument("--url", help="Reachable Streamable HTTP server URL.")
-    parser.add_argument("--call", dest="tool_name", help="Call a tool after listing available tools.")
-    parser.add_argument("--arguments", default="{}", help="Tool arguments as a JSON object.")
-    args = parser.parse_args()
+    prompt = "What is the product of 5 and 7 using calculator tool?"
+    response = await llm_with_tools.ainvoke(prompt)
+    selected_tool = response.tool_calls[0]['name']
+    selected_tool_args = response.tool_calls[0]['args']
 
-    try:
-        if args.server:
-            transport = transport_for_server(args.server)
-        elif args.url:
-            transport = args.url
-        else:
-            parser.error("Provide either --server or --url.")
-        arguments = json.loads(args.arguments)
-        if not isinstance(arguments, dict):
-            parser.error("--arguments must be a JSON object.")
-        tools, result = asyncio.run(interact(transport, args.tool_name, arguments))
-    except ValueError as error:
-        parser.error(str(error))
-
-    if not tools:
-        print("The server has no tools.")
-    else:
-        print("Available tools:")
-        for tool_name in tools:
-            print(f"- {tool_name}")
-
-    if result is not None:
-        print("Tool result:")
-        for item in result:
-            print(item)
-
+    print(f"Tool To Be Used: {selected_tool}")
+    print(f"Tool Arguments: {selected_tool_args}")
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
+
+# import argparse
+
+# import json
+# import re
+# from pathlib import Path
+
+# from fastmcp import Client, FastMCP
+# from fastmcp.client.transports import StdioTransport
+
+
+# ROOT = Path(__file__).resolve().parents[4]
+# SERVER_NAME_PATTERN = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z")
+# ClientTransport = str | StdioTransport | FastMCP
+
+
+# async def interact(
+#     transport: ClientTransport,
+#     tool_name: str | None = None,
+#     arguments: dict[str, object] | None = None,
+# ) -> tuple[list[str], list[str] | None]:
+#     async with Client(transport) as client:
+#         tools = await client.list_tools()
+#         tool_names = [tool.name for tool in tools]
+#         tool_result = None
+#         if tool_name:
+#             result = await client.call_tool(tool_name, arguments or {})
+#             tool_result = [
+#                 content.text if hasattr(content, "text") else str(content)
+#                 for content in result.content
+#             ]
+#         return tool_names, tool_result
+
+
+# def transport_for_server(server_name: str) -> StdioTransport:
+#     if not SERVER_NAME_PATTERN.fullmatch(server_name):
+#         raise ValueError("Server name must be lowercase kebab-case.")
+
+#     server_dir = ROOT / "servers" / server_name
+#     if not (server_dir / "pyproject.toml").is_file():
+#         raise ValueError(f"No server project found at {server_dir}.")
+
+#     return StdioTransport(
+#         command="uv",
+#         args=[
+#             "run",
+#             "--project",
+#             str(server_dir),
+#             "python",
+#             "-m",
+#             f"{server_name.replace('-', '_')}.server",
+#         ],
+#         cwd=str(ROOT),
+#     )
+
+
+# def main() -> None:
+#     parser = argparse.ArgumentParser(description="Connect to an MCP server and use its tools.")
+#     connection = parser.add_mutually_exclusive_group(required=True)
+#     connection.add_argument("--server", help="Repo server name; launched locally over stdio.")
+#     connection.add_argument("--url", help="Reachable Streamable HTTP server URL.")
+#     parser.add_argument("--call", dest="tool_name", help="Call a tool after listing available tools.")
+#     parser.add_argument("--arguments", default="{}", help="Tool arguments as a JSON object.")
+#     args = parser.parse_args()
+
+#     try:
+#         if args.server:
+#             transport = transport_for_server(args.server)
+#         elif args.url:
+#             transport = args.url
+#         else:
+#             parser.error("Provide either --server or --url.")
+#         arguments = json.loads(args.arguments)
+#         if not isinstance(arguments, dict):
+#             parser.error("--arguments must be a JSON object.")
+#         tools, result = asyncio.run(interact(transport, args.tool_name, arguments))
+#     except ValueError as error:
+#         parser.error(str(error))
+
+#     if not tools:
+#         print("The server has no tools.")
+#     else:
+#         print("Available tools:")
+#         for tool_name in tools:
+#             print(f"- {tool_name}")
+
+#     if result is not None:
+#         print("Tool result:")
+#         for item in result:
+#             print(item)
+
+
+# if __name__ == "__main__":
+#     main()

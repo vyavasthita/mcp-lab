@@ -5,6 +5,10 @@ description = "An MCP client learning project."
 requires-python = ">=3.11"
 dependencies = [
     "fastmcp>=2.12,<3",
+    "langchain>=1.5.2",
+    "langchain-groq>=1.2.1",
+    "langchain-mcp-adapters>=0.3.2",
+    "streamlit>=1.68.0",
 ]
 
 [tool.uv]
